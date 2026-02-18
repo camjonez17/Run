@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>RUN</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #0a0a0a; --surface: #111; --surface2: #1a1a1a; --border: #222;
+    --accent: #e8ff47; --accent2: #ff6b35; --text: #f0f0f0; --muted: #555;
+    --danger: #ff4444; --safe: #44ff88;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100dvh; overflow-x: hidden; overscroll-behavior: none; }
+  .screen { display: none; flex-direction: column; min-height: 100dvh; }
+  .screen.active { display: flex; }
+  header { padding: 20px 20px 0; display: flex; align-items: center; justify-content: space-between; }
+  .logo { font-family: 'Bebas Neue', sans-serif; font-size: 2.4rem; letter-spacing: 0.12em; color: var(--accent); line-height: 1; }
+  .header-sub { font-family: 'DM Mono', monospace; font-size: 0.65rem; color: var(--muted); letter-spacing: 0.2em; text-transform: uppercase; }
+
+  .home-body { flex: 1; padding: 24px 20px; display: flex; flex-direction: column; gap: 12px; }
+  .section-label { font-family: 'DM Mono', monospace; font-size: 0.6rem; letter-spacing: 0.25em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  .workout-list { display: flex; flex-direction: column; gap: 8px; }
+  .workout-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; position: relative; overflow: hidden; }
+  .workout-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--accent); opacity: 0; transition: opacity 0.15s; }
+  .workout-card:active { background: var(--surface2); }
+  .workout-card:active::before { opacity: 1; }
+  .workout-card-info { flex: 1; }
+  .workout-card-name { font-size: 1rem; font-weight: 500; margin-bottom: 4px; }
+  .workout-card-meta { font-family: 'DM Mono', monospace; font-size: 0.68rem; color: var(--muted); }
+  .workout-card-meta span { color: var(--accent); }
+  .workout-actions { display: flex; gap: 8px; align-items: center; }
+  .btn-icon { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border); background: transparent; color: var(--muted); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; }
+  .btn-icon:active { color: var(--text); border-color: var(--text); }
+  .btn-run { width: 40px; height: 40px; border-radius: 50%; background: var(--accent); color: #000; border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 16px; }
+  .btn-run:active { transform: scale(0.92); }
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--muted); }
+  .empty-state p { font-size: 0.85rem; margin-top: 8px; }
+  .fab { position: fixed; bottom: 28px; right: 20px; width: 58px; height: 58px; border-radius: 50%; background: var(--accent); color: #000; border: none; font-size: 26px; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 24px rgba(232,255,71,0.3); z-index: 100; }
+  .fab:active { transform: scale(0.92); }
+
+  .builder-body { flex: 1; padding: 20px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; padding-bottom: 100px; }
+  .field-group { display: flex; flex-direction: column; gap: 8px; }
+  .field-label { font-family: 'DM Mono', monospace; font-size: 0.6rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); }
+  input[type="text"], input[type="number"] { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 1rem; padding: 14px 16px; width: 100%; outline: none; -webkit-appearance: none; }
+  input:focus { border-color: var(--accent); }
+  .type-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .type-btn { padding: 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font-family: 'DM Sans', sans-serif; font-size: 0.85rem; cursor: pointer; text-align: center; }
+  .type-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(232,255,71,0.06); }
+  .intervals-list { display: flex; flex-direction: column; gap: 8px; }
+  .interval-row { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; display: flex; align-items: flex-start; gap: 10px; }
+  .interval-color { width: 5px; border-radius: 3px; align-self: stretch; flex-shrink: 0; min-height: 44px; }
+  .interval-details { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+  .interval-row input[type="text"]   { padding: 7px 10px; font-size: 0.9rem; border-radius: 6px; }
+  .interval-row input[type="number"] { padding: 7px 10px; font-size: 0.9rem; border-radius: 6px; width: 80px; }
+  .iv-mode-toggle { display: flex; gap: 3px; background: var(--surface2); border: 1px solid var(--border); border-radius: 7px; padding: 3px; }
+  .iv-mode-btn { flex: 1; padding: 5px 8px; border: none; border-radius: 4px; background: transparent; color: var(--muted); font-family: 'DM Mono', monospace; font-size: 0.65rem; letter-spacing: 0.04em; cursor: pointer; white-space: nowrap; }
+  .iv-mode-btn.active { background: var(--border); color: var(--text); }
+  .iv-row2 { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  select.iv-sel { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-family: 'DM Mono', monospace; font-size: 0.72rem; padding: 7px 8px; outline: none; cursor: pointer; -webkit-appearance: none; min-width: 52px; }
+  .iv-reps-wrap { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+  .iv-reps-wrap span { font-family: 'DM Mono', monospace; font-size: 0.65rem; color: var(--muted); }
+  .iv-reps-wrap input { width: 50px; }
+  .btn-delete { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 15px; padding: 4px; flex-shrink: 0; margin-top: 2px; }
+  .btn-delete:active { color: var(--danger); }
+  .add-interval-btn { padding: 12px; border: 1px dashed var(--border); border-radius: 10px; background: transparent; color: var(--muted); font-family: 'DM Sans', sans-serif; font-size: 0.85rem; cursor: pointer; text-align: center; width: 100%; }
+  .add-interval-btn:active { border-color: var(--accent); color: var(--accent); }
+  .repeats-row { display: flex; align-items: center; gap: 12px; }
+  .repeats-row label { font-size: 0.85rem; color: var(--muted); flex: 1; }
+  .stepper { display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 4px; }
+  .stepper-btn { width: 36px; height: 36px; border-radius: 8px; border: none; background: var(--surface2); color: var(--text); font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .stepper-btn:active { background: var(--border); }
+  .stepper-val { font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem; color: var(--accent); min-width: 28px; text-align: center; }
+  .save-btn { position: fixed; bottom: 28px; left: 20px; right: 20px; padding: 18px; background: var(--accent); color: #000; border: none; border-radius: 14px; font-family: 'Bebas Neue', sans-serif; font-size: 1.3rem; letter-spacing: 0.1em; cursor: pointer; }
+  .save-btn:active { transform: scale(0.98); opacity: 0.9; }
+  .dist-unit-row { display: flex; gap: 8px; }
+  .unit-pill { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font-family: 'DM Mono', monospace; font-size: 0.75rem; cursor: pointer; text-align: center; }
+  .unit-pill.active { border-color: var(--accent); color: var(--accent); background: rgba(232,255,71,0.05); }
+
+  .run-header { padding: 16px 20px; display: flex; align-items: center; gap: 16px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .run-workout-name { font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; letter-spacing: 0.08em; flex: 1; }
+  .run-tap-zone { flex: 1; display: flex; flex-direction: column; cursor: pointer; user-select: none; -webkit-user-select: none; position: relative; overflow: hidden; }
+  .run-tap-zone::after { content: ''; position: absolute; inset: 0; background: white; opacity: 0; pointer-events: none; transition: opacity 0.01s; }
+  .run-tap-zone.tapped::after { opacity: 0.05; transition: none; }
+  .tap-hint { position: absolute; bottom: 10px; left: 0; right: 0; text-align: center; font-family: 'DM Mono', monospace; font-size: 0.58rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); opacity: 0.7; pointer-events: none; }
+  .speed-display { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px 20px 8px; }
+  .speed-label { font-family: 'DM Mono', monospace; font-size: 0.6rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  .speed-value { font-family: 'Bebas Neue', sans-serif; font-size: clamp(4.5rem, 20vw, 8rem); line-height: 0.9; color: var(--accent); letter-spacing: -0.02em; }
+  .speed-unit  { font-family: 'DM Mono', monospace; font-size: 0.7rem; letter-spacing: 0.2em; color: var(--muted); margin-top: 6px; }
+  .pace-row { display: flex; gap: 20px; align-items: center; justify-content: center; padding: 0 20px 12px; flex-wrap: wrap; }
+  .metric-block { text-align: center; min-width: 70px; }
+  .metric-val   { font-family: 'Bebas Neue', sans-serif; font-size: 1.8rem; letter-spacing: 0.05em; color: var(--text); line-height: 1; }
+  .metric-label { font-family: 'DM Mono', monospace; font-size: 0.52rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); margin-top: 2px; }
+  .metric-divider { width: 1px; height: 32px; background: var(--border); }
+  .interval-progress { margin: 0 20px 10px; background: var(--surface); border-radius: 12px; padding: 12px 14px; }
+  .current-interval-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .current-interval-name { font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem; letter-spacing: 0.05em; }
+  .interval-count-badge  { font-family: 'DM Mono', monospace; font-size: 0.62rem; color: var(--muted); }
+  .progress-track { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin-bottom: 8px; }
+  .progress-fill  { height: 100%; border-radius: 3px; background: var(--accent); transition: width 0.4s linear; }
+  .interval-remaining { font-family: 'Bebas Neue', sans-serif; font-size: 2rem; letter-spacing: 0.05em; text-align: center; }
+  .interval-remaining.warning { color: var(--accent2); animation: warn-pulse 0.6s ease-in-out infinite alternate; }
+  @keyframes warn-pulse { from {opacity:1} to {opacity:0.5} }
+  .upcoming-list { margin: 0 20px 10px; display: flex; flex-direction: column; gap: 5px; max-height: 90px; overflow-y: auto; }
+  .upcoming-item { display: flex; align-items: center; gap: 10px; padding: 6px 10px; background: var(--surface); border-radius: 8px; opacity: 0.4; }
+  .upcoming-item.next-up { opacity: 1; border: 1px solid var(--border); }
+  .upcoming-dot  { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .upcoming-name { font-size: 0.78rem; flex: 1; }
+  .upcoming-dur  { font-family: 'DM Mono', monospace; font-size: 0.62rem; color: var(--muted); }
+  .distance-progress { margin: 0 20px 10px; background: var(--surface); border-radius: 12px; padding: 14px 16px; }
+  .total-dist-track  { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; margin: 10px 0 6px; }
+  .total-dist-fill   { height: 100%; background: var(--accent); border-radius: 4px; transition: width 1s linear; }
+  .dist-remaining    { font-family: 'DM Mono', monospace; font-size: 0.7rem; color: var(--muted); text-align: right; }
+  .run-controls { padding: 12px 20px 32px; display: flex; gap: 12px; align-items: center; justify-content: center; border-top: 1px solid var(--border); flex-shrink: 0; background: var(--bg); }
+  .ctrl-btn { border: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; background: transparent; }
+  .ctrl-btn:active { transform: scale(0.93); }
+  .ctrl-circle { width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+  .ctrl-label  { font-family: 'DM Mono', monospace; font-size: 0.52rem; letter-spacing: 0.15em; color: var(--muted); text-transform: uppercase; }
+  .ctrl-lap  .ctrl-circle { background: var(--surface2); border: 1px solid var(--border); color: var(--text); }
+  .ctrl-main .ctrl-circle { width: 72px; height: 72px; background: var(--accent); color: #000; font-size: 26px; }
+  .ctrl-stop .ctrl-circle { background: rgba(255,68,68,0.12); border: 1px solid rgba(255,68,68,0.3); color: var(--danger); }
+  .countdown-overlay { position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,0.88); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+  .countdown-overlay.active { display: flex; }
+  .countdown-num { font-family: 'Bebas Neue', sans-serif; font-size: clamp(7rem, 35vw, 14rem); color: var(--accent); line-height: 1; animation: countdown-pop 0.9s ease-out; }
+  @keyframes countdown-pop { 0%{transform:scale(1.4);opacity:0} 30%{transform:scale(1);opacity:1} 80%{transform:scale(1);opacity:1} 100%{transform:scale(0.8);opacity:0} }
+  .countdown-sub { font-family: 'DM Mono', monospace; font-size: 0.75rem; letter-spacing: 0.25em; text-transform: uppercase; color: var(--muted); }
+  .gps-badge { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 20px; background: var(--surface); border: 1px solid var(--border); font-family: 'DM Mono', monospace; font-size: 0.6rem; color: var(--muted); }
+  .gps-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
+  .gps-dot.acquiring { background: var(--accent2); animation: pulse 1.2s infinite; }
+  .gps-dot.locked    { background: var(--safe); }
+  .gps-dot.weak      { background: #ffaa00; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .notify-banner { position: fixed; top: 0; left: 0; right: 0; padding: 16px 20px; background: var(--accent); color: #000; font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem; letter-spacing: 0.1em; text-align: center; z-index: 300; transform: translateY(-100%); transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1); }
+  .notify-banner.show { transform: translateY(0); }
+  .back-btn { background: transparent; border: none; color: var(--muted); font-size: 22px; cursor: pointer; padding: 4px; line-height: 1; }
+  .back-btn:active { color: var(--text); }
+  #summaryScreen .summary-body { flex: 1; padding: 24px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; }
+  .summary-title { font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem; letter-spacing: 0.1em; color: var(--muted); }
+  .summary-big   { font-family: 'Bebas Neue', sans-serif; font-size: 3rem; color: var(--accent); letter-spacing: 0.05em; line-height: 1; }
+  .summary-grid  { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .summary-stat  { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  .summary-stat-val   { font-family: 'Bebas Neue', sans-serif; font-size: 2.2rem; color: var(--text); line-height: 1; margin-bottom: 4px; }
+  .summary-stat-label { font-family: 'DM Mono', monospace; font-size: 0.58rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); }
+  .laps-table        { background: var(--surface); border-radius: 12px; overflow: hidden; border: 1px solid var(--border); }
+  .laps-table-header { display: grid; grid-template-columns: 28px 1fr 72px 80px; padding: 10px 14px; border-bottom: 1px solid var(--border); font-family: 'DM Mono', monospace; font-size: 0.58rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); }
+  .lap-row           { display: grid; grid-template-columns: 28px 1fr 72px 80px; padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 0.85rem; align-items: center; }
+  .lap-row:last-child { border-bottom: none; }
+  .lap-row-num   { font-family: 'DM Mono', monospace; color: var(--muted); font-size: 0.75rem; }
+  .lap-row-time, .lap-row-pace { font-family: 'DM Mono', monospace; font-size: 0.82rem; }
+  .lap-row-pace  { color: var(--accent); }
+  .done-btn { padding: 18px; background: var(--accent); color: #000; border: none; border-radius: 14px; font-family: 'Bebas Neue', sans-serif; font-size: 1.3rem; letter-spacing: 0.1em; cursor: pointer; margin: 0 20px 36px; }
+</style>
+</head>
+<body>
+
+<div class="countdown-overlay" id="countdownOverlay">
+  <div class="countdown-num" id="countdownNum">3</div>
+  <div class="countdown-sub" id="countdownSub">Get ready</div>
+</div>
+
+<div class="notify-banner" id="notifyBanner"></div>
+
+<!-- HOME -->
+<div class="screen active" id="homeScreen">
+  <header>
+    <div><div class="logo">RUN</div><div class="header-sub">Training</div></div>
+    <div class="gps-badge"><div class="gps-dot acquiring" id="homeGpsDot"></div><span id="homeGpsText">GPS</span></div>
+  </header>
+  <div class="home-body">
+    <div class="section-label">My Workouts</div>
+    <div class="workout-list" id="workoutList">
+      <div class="empty-state" id="emptyState">
+        <div style="font-size:2rem">🏃</div>
+        <p>No workouts yet. Hit + to build your first one.</p>
+      </div>
+    </div>
+  </div>
+  <button class="fab" id="newWorkoutBtn">+</button>
+</div>
+
+<!-- BUILDER -->
+<div class="screen" id="builderScreen">
+  <header>
+    <button class="back-btn" id="builderBack">←</button>
+    <div style="flex:1;padding-left:12px"><div class="logo" style="font-size:1.8rem">BUILD</div></div>
+  </header>
+  <div class="builder-body" id="builderBody">
+    <div class="field-group">
+      <div class="field-label">Workout Name</div>
+      <input type="text" id="workoutName" placeholder="e.g. 5×1km Tempo" maxlength="40">
+    </div>
+    <div class="field-group">
+      <div class="field-label">Type</div>
+      <div class="type-toggle">
+        <button class="type-btn active" id="typeInterval">Intervals</button>
+        <button class="type-btn" id="typeDistance">Total Distance</button>
+      </div>
+    </div>
+    <div id="intervalBuilder">
+      <div class="field-label" style="margin-bottom:8px">Intervals</div>
+      <div class="intervals-list" id="intervalsList"></div>
+      <button class="add-interval-btn" id="addIntervalBtn">+ Add Interval</button>
+      <div class="field-group" style="margin-top:12px">
+        <div class="field-label">Repeat Set</div>
+        <div class="repeats-row">
+          <label>Times to repeat all intervals</label>
+          <div class="stepper">
+            <button class="stepper-btn" id="repeatMinus">−</button>
+            <div class="stepper-val" id="repeatVal">1</div>
+            <button class="stepper-btn" id="repeatPlus">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="distanceBuilder" style="display:none">
+      <div class="field-group">
+        <div class="field-label">Target Distance</div>
+        <input type="number" id="targetDistVal" placeholder="5" step="0.1" min="0.1" max="1000">
+        <div class="dist-unit-row">
+          <button class="unit-pill active" data-unit="km">km</button>
+          <button class="unit-pill" data-unit="mi">mi</button>
+          <button class="unit-pill" data-unit="m">m</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <button class="save-btn" id="saveWorkoutBtn">SAVE WORKOUT</button>
+</div>
+
+<!-- RUN -->
+<div class="screen" id="runScreen">
+  <div class="run-header">
+    <button class="back-btn" id="runBack">←</button>
+    <div class="run-workout-name" id="runWorkoutName">Workout</div>
+    <div class="gps-badge"><div class="gps-dot acquiring" id="runGpsDot"></div><span id="runGpsText">GPS</span></div>
+  </div>
+
+  <div class="run-tap-zone" id="runTapZone">
+    <div class="speed-display">
+      <div class="speed-label" id="speedLabel">Pace</div>
+      <div class="speed-value" id="speedValue">—:——</div>
+      <div class="speed-unit" id="speedUnit">min/mi</div>
+    </div>
+
+    <div class="pace-row">
+      <div class="metric-block">
+        <div class="metric-val" id="intervalPaceValue">—:——</div>
+        <div class="metric-label" id="intervalPaceLabel">Interval</div>
+      </div>
+      <div class="metric-divider"></div>
+      <div class="metric-block">
+        <div class="metric-val" id="distValue">0.00</div>
+        <div class="metric-label" id="distLabel">mi total</div>
+      </div>
+      <div class="metric-divider"></div>
+      <div class="metric-block">
+        <div class="metric-val" id="elapsedValue">0:00</div>
+        <div class="metric-label">elapsed</div>
+      </div>
+    </div>
+
+    <div class="interval-progress" id="intervalProgress">
+      <div class="current-interval-header">
+        <div class="current-interval-name" id="currentIntervalName">—</div>
+        <div class="interval-count-badge" id="intervalCountBadge">—</div>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="intervalProgressFill" style="width:0%"></div></div>
+      <div class="interval-remaining" id="intervalRemaining">—</div>
+    </div>
+
+    <div class="distance-progress" id="distanceProgress" style="display:none">
+      <div class="current-interval-header">
+        <div class="current-interval-name">Distance</div>
+        <div class="interval-count-badge" id="distTargetBadge"></div>
+      </div>
+      <div class="total-dist-track"><div class="total-dist-fill" id="totalDistFill" style="width:0%"></div></div>
+      <div class="dist-remaining" id="distRemaining"></div>
+    </div>
+
+    <div class="upcoming-list" id="upcomingList"></div>
+    <div class="tap-hint" id="tapHint">tap here to lap / skip</div>
+  </div>
+
+  <div class="run-controls">
+    <button class="ctrl-btn ctrl-lap" id="lapBtn"><div class="ctrl-circle">⏭</div><div class="ctrl-label">Lap</div></button>
+    <button class="ctrl-btn ctrl-main" id="startStopBtn"><div class="ctrl-circle" id="startStopIcon">▶</div><div class="ctrl-label" id="startStopLabel">Start</div></button>
+    <button class="ctrl-btn ctrl-stop" id="finishBtn"><div class="ctrl-circle">■</div><div class="ctrl-label">End</div></button>
+  </div>
+</div>
+
+<!-- SUMMARY -->
+<div class="screen" id="summaryScreen">
+  <header><div class="logo">DONE</div></header>
+  <div class="summary-body">
+    <div><div class="summary-title">Total Distance</div><div class="summary-big" id="sumDist">0.00 mi</div></div>
+    <div class="summary-grid">
+      <div class="summary-stat"><div class="summary-stat-val" id="sumTime">0:00</div><div class="summary-stat-label">Total Time</div></div>
+      <div class="summary-stat"><div class="summary-stat-val" id="sumPace">—</div><div class="summary-stat-label" id="sumPaceLabel">Avg Pace /mi</div></div>
+      <div class="summary-stat"><div class="summary-stat-val" id="sumAvgSpeed">0.0</div><div class="summary-stat-label" id="sumAvgSpeedLabel">Avg Speed mph</div></div>
+      <div class="summary-stat"><div class="summary-stat-val" id="sumMaxSpeed">0.0</div><div class="summary-stat-label" id="sumMaxSpeedLabel">Max Speed mph</div></div>
+    </div>
+    <div>
+      <div class="section-label" style="margin-bottom:8px">Laps</div>
+      <div class="laps-table">
+        <div class="laps-table-header"><span>#</span><span>Name</span><span>Time</span><span id="lapsHeaderPace">Pace</span></div>
+        <div id="lapsTableBody"></div>
+      </div>
+    </div>
+  </div>
+  <button class="done-btn" id="doneBtn">BACK TO HOME</button>
+</div>
+
+<script>
+// STATE
+let workouts = JSON.parse(localStorage.getItem('rn_workouts') || '[]');
+let editingWorkoutId = null;
+let currentWorkout = null;
+
+let builderType = 'interval';
+let builderIntervals = [];
+let builderRepeats = 1;
+let builderDistUnit = 'km';
+
+let running = false;
+let paused = false;
+let runStartRealTime = null;  // Real wall-clock time when run started (for robust elapsed calculation)
+let totalPausedMs = 0;        // Total pause duration accumulated
+let currentPauseStart = null; // When the current pause began
+let elapsedTimer = null;
+let gpsWatchId = null;
+let wakeLock = null;
+
+let currentSpeed = 0;  // in display units (mph or kph)
+let maxSpeed = 0;
+let totalDist = 0;     // Always stored in km internally
+let lastPos = null;
+let speedHistory = [];
+let gpsReady = false;
+
+let flatIntervals = [];
+let currentIntervalIdx = 0;
+let intervalStartElapsedMs = 0;  // Elapsed ms at start of current interval
+let intervalDistStartKm = 0;
+let laps = [];
+let lapResults = [];
+let warned10 = false;
+
+// Mile marker tracking
+let lastMileCrossedKm = 0;  // Track which mile we last crossed (in km equivalent)
+
+// Display units ('metric' or 'imperial') — auto-detected from workout
+let displayUnits = 'metric';
+
+const COLORS = ['#e8ff47','#ff6b35','#44aaff','#ff44aa','#44ffbb','#aa44ff','#ffcc44'];
+const GPS_ACCURACY_THRESHOLD = 30;  // meters
+const KM_PER_MILE = 1.60934;
+
+// UTILS
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+function saveWorkouts() { localStorage.setItem('rn_workouts', JSON.stringify(workouts)); }
+function pad(n) { return String(n).padStart(2,'0'); }
+
+function fmtTime(ms) {
+  const s = Math.floor(ms/1000), m = Math.floor(s/60), h = Math.floor(m/60);
+  if (h > 0) return `${h}:${pad(m%60)}:${pad(s%60)}`;
+  return `${m}:${pad(s%60)}`;
+}
+
+// FIX #3: Robust elapsed time calculation
+function getElapsedMs() {
+  if (!runStartRealTime) return 0;
+  const raw = Date.now() - runStartRealTime;
+  const paused = currentPauseStart ? (Date.now() - currentPauseStart) : 0;
+  return raw - totalPausedMs - paused;
+}
+
+// FIX #1: Unit-aware formatting
+function fmtPace(speedKph) {
+  if (!speedKph || speedKph < 0.3) return '—:——';
+  if (displayUnits === 'imperial') {
+    const mph = speedKph / KM_PER_MILE;
+    const minPerMile = 60 / mph;
+    return `${Math.floor(minPerMile)}:${pad(Math.round((minPerMile%1)*60))}`;
+  }
+  const minPerKm = 60 / speedKph;
+  return `${Math.floor(minPerKm)}:${pad(Math.round((minPerKm%1)*60))}`;
+}
+
+function fmtSpeed(speedKph) {
+  if (displayUnits === 'imperial') return (speedKph / KM_PER_MILE).toFixed(1);
+  return speedKph.toFixed(1);
+}
+
+function fmtDist(distKm) {
+  if (displayUnits === 'imperial') return (distKm / KM_PER_MILE).toFixed(2);
+  return distKm.toFixed(2);
+}
+
+function distUnitLabel() { return displayUnits === 'imperial' ? 'mi' : 'km'; }
+function speedUnitLabel() { return displayUnits === 'imperial' ? 'mph' : 'km/h'; }
+function paceUnitLabel() { return displayUnits === 'imperial' ? 'min/mi' : 'min/km'; }
+
+function ivTarget(iv) {
+  if (iv.mode === 'dist') {
+    let km = parseFloat(iv.distValue) || 1;
+    if (iv.distUnit === 'mi') km *= KM_PER_MILE;
+    if (iv.distUnit === 'm')  km /= 1000;
+    return { mode: 'dist', km };
+  }
+  const ms = iv.unit === 'sec' ? (iv.duration||60)*1000 : (iv.duration||1)*60000;
+  return { mode: 'time', ms };
+}
+
+function ivLabel(iv) {
+  if (iv.mode === 'dist') return `${iv.distValue} ${iv.distUnit}`;
+  return iv.unit === 'sec' ? `${iv.duration}s` : `${iv.duration}m`;
+}
+
+function notify(msg, dur=1600) {
+  const b = document.getElementById('notifyBanner');
+  b.textContent = msg; b.classList.add('show');
+  setTimeout(() => b.classList.remove('show'), dur);
+}
+
+let speechPrimed = false;
+function primeSpeech() {
+  if (speechPrimed || !window.speechSynthesis) return;
+  const u = new SpeechSynthesisUtterance('');
+  u.volume = 0; window.speechSynthesis.speak(u);
+  speechPrimed = true;
+}
+
+function speak(text) {
+  if (!window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = 1.05; u.pitch = 1.0; u.volume = 1.0;
+  window.speechSynthesis.speak(u);
+}
+
+async function requestWakeLock() {
+  if (!('wakeLock' in navigator)) return;
+  try {
+    wakeLock = await navigator.wakeLock.request('screen');
+    wakeLock.addEventListener('release', () => { wakeLock = null; });
+  } catch (e) {}
+}
+function releaseWakeLock() { if (wakeLock) { wakeLock.release(); wakeLock = null; } }
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && running && !paused) requestWakeLock();
+});
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// HOME
+function renderHome() {
+  const list = document.getElementById('workoutList');
+  const empty = document.getElementById('emptyState');
+  list.querySelectorAll('.workout-card').forEach(e => e.remove());
+  if (!workouts.length) { empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+
+  workouts.forEach(w => {
+    const card = document.createElement('div');
+    card.className = 'workout-card';
+    let meta = '';
+    if (w.type === 'interval') {
+      const total = (w.intervals||[]).reduce((a,iv)=>a+(iv.reps||1),0) * (w.repeats||1);
+      meta = `<span>${total}</span> intervals${(w.repeats||1)>1?` · ${w.repeats}× repeat`:''}`;
+    } else {
+      meta = `<span>${w.targetDist}</span> ${w.distUnit} total distance`;
+    }
+    card.innerHTML = `
+      <div class="workout-card-info">
+        <div class="workout-card-name">${w.name}</div>
+        <div class="workout-card-meta">${meta}</div>
+      </div>
+      <div class="workout-actions">
+        <button class="btn-icon edit-btn">✏️</button>
+        <button class="btn-icon del-btn">🗑</button>
+        <button class="btn-run run-btn">▶</button>
+      </div>`;
+    card.querySelector('.edit-btn').addEventListener('click', e => { e.stopPropagation(); openBuilder(w.id); });
+    card.querySelector('.del-btn').addEventListener('click',  e => { e.stopPropagation(); deleteWorkout(w.id); });
+    card.querySelector('.run-btn').addEventListener('click',  e => { e.stopPropagation(); startWorkout(w.id); });
+    list.appendChild(card);
+  });
+}
+
+function deleteWorkout(id) {
+  if (!confirm('Delete this workout?')) return;
+  workouts = workouts.filter(w => w.id !== id);
+  saveWorkouts(); renderHome();
+}
+
+document.getElementById('newWorkoutBtn').addEventListener('click', () => openBuilder(null));
+
+if (navigator.geolocation) {
+  navigator.geolocation.watchPosition(
+    () => { document.getElementById('homeGpsDot').className='gps-dot locked'; document.getElementById('homeGpsText').textContent='GPS ✓'; },
+    () => { document.getElementById('homeGpsDot').className='gps-dot acquiring'; },
+    { enableHighAccuracy: true }
+  );
+}
+
+// BUILDER
+function openBuilder(id) {
+  editingWorkoutId = id; builderIntervals = []; builderRepeats = 1;
+  builderType = 'interval'; builderDistUnit = 'km';
+  document.getElementById('workoutName').value = '';
+  document.getElementById('targetDistVal').value = '';
+
+  if (id) {
+    const w = workouts.find(x => x.id === id);
+    if (w) {
+      document.getElementById('workoutName').value = w.name;
+      builderType = w.type;
+      if (w.type === 'interval') {
+        builderIntervals = JSON.parse(JSON.stringify(w.intervals||[]));
+        builderRepeats = w.repeats||1;
+      } else {
+        document.getElementById('targetDistVal').value = w.targetDist||'';
+        builderDistUnit = w.distUnit||'km';
+      }
+    }
+  } else {
+    builderIntervals = [
+      { id:uid(), name:'Run',  mode:'time', duration:5, unit:'min', distValue:1,   distUnit:'km', color:COLORS[0], reps:1 },
+      { id:uid(), name:'Rest', mode:'time', duration:2, unit:'min', distValue:0.5, distUnit:'km', color:COLORS[1], reps:1 },
+    ];
+  }
+
+  setBuilderType(builderType);
+  renderIntervals();
+  document.getElementById('repeatVal').textContent = builderRepeats;
+  updateDistUnit(builderDistUnit);
+  showScreen('builderScreen');
+}
+
+document.getElementById('builderBack').addEventListener('click', () => showScreen('homeScreen'));
+document.getElementById('typeInterval').addEventListener('click', () => setBuilderType('interval'));
+document.getElementById('typeDistance').addEventListener('click', () => setBuilderType('distance'));
+
+function setBuilderType(t) {
+  builderType = t;
+  document.getElementById('typeInterval').classList.toggle('active', t==='interval');
+  document.getElementById('typeDistance').classList.toggle('active', t==='distance');
+  document.getElementById('intervalBuilder').style.display = t==='interval'?'block':'none';
+  document.getElementById('distanceBuilder').style.display = t==='distance'?'block':'none';
+}
+
+function renderIntervals() {
+  const list = document.getElementById('intervalsList');
+  list.innerHTML = '';
+  builderIntervals.forEach((iv, idx) => {
+    const isTime = iv.mode !== 'dist';
+    const row = document.createElement('div');
+    row.className = 'interval-row';
+    row.innerHTML = `
+      <div class="interval-color" style="background:${iv.color}"></div>
+      <div class="interval-details">
+        <input type="text" class="iv-name" value="${iv.name}" placeholder="Name" maxlength="24">
+        <div class="iv-mode-toggle">
+          <button class="iv-mode-btn${isTime?' active':''}" data-m="time">⏱ Time</button>
+          <button class="iv-mode-btn${!isTime?' active':''}" data-m="dist">📍 Dist</button>
+        </div>
+        <div class="iv-row2">
+          ${isTime
+            ? `<input type="number" class="iv-dur" value="${iv.duration||1}" min="1" max="9999">
+               <select class="iv-sel iv-unit-sel">
+                 <option value="sec"${iv.unit==='sec'?' selected':''}>sec</option>
+                 <option value="min"${iv.unit==='min'?' selected':''}>min</option>
+               </select>`
+            : `<input type="number" class="iv-dist-val" value="${iv.distValue||1}" min="0.01" max="9999" step="0.01">
+               <select class="iv-sel iv-dist-unit-sel">
+                 <option value="km"${iv.distUnit==='km'?' selected':''}>km</option>
+                 <option value="mi"${iv.distUnit==='mi'?' selected':''}>mi</option>
+                 <option value="m"${iv.distUnit==='m'?' selected':''}>m</option>
+               </select>`}
+          <div class="iv-reps-wrap">
+            <span>×</span>
+            <input type="number" class="iv-reps" value="${iv.reps||1}" min="1" max="99">
+            <span>reps</span>
+          </div>
+        </div>
+      </div>
+      <button class="btn-delete iv-del">✕</button>`;
+
+    row.querySelector('.iv-name').addEventListener('input', e => { builderIntervals[idx].name = e.target.value; });
+    row.querySelectorAll('.iv-mode-btn').forEach(btn => btn.addEventListener('click', () => {
+      builderIntervals[idx].mode = btn.dataset.m; renderIntervals();
+    }));
+    if (isTime) {
+      row.querySelector('.iv-dur').addEventListener('input', e => { builderIntervals[idx].duration = parseFloat(e.target.value)||1; });
+      row.querySelector('.iv-unit-sel').addEventListener('change', e => { builderIntervals[idx].unit = e.target.value; });
+    } else {
+      row.querySelector('.iv-dist-val').addEventListener('input', e => { builderIntervals[idx].distValue = parseFloat(e.target.value)||1; });
+      row.querySelector('.iv-dist-unit-sel').addEventListener('change', e => { builderIntervals[idx].distUnit = e.target.value; });
+    }
+    row.querySelector('.iv-reps').addEventListener('input', e => { builderIntervals[idx].reps = parseInt(e.target.value)||1; });
+    row.querySelector('.iv-del').addEventListener('click', () => { builderIntervals.splice(idx,1); renderIntervals(); });
+    list.appendChild(row);
+  });
+}
+
+document.getElementById('addIntervalBtn').addEventListener('click', () => {
+  const ci = builderIntervals.length % COLORS.length;
+  builderIntervals.push({ id:uid(), name:'Interval', mode:'time', duration:3, unit:'min', distValue:1, distUnit:'km', color:COLORS[ci], reps:1 });
+  renderIntervals();
+  document.getElementById('builderBody').scrollTop = 9999;
+});
+
+document.getElementById('repeatMinus').addEventListener('click', () => { builderRepeats=Math.max(1,builderRepeats-1); document.getElementById('repeatVal').textContent=builderRepeats; });
+document.getElementById('repeatPlus').addEventListener('click',  () => { builderRepeats=Math.min(20,builderRepeats+1); document.getElementById('repeatVal').textContent=builderRepeats; });
+
+document.querySelectorAll('[data-unit]').forEach(b => b.addEventListener('click', () => updateDistUnit(b.dataset.unit)));
+function updateDistUnit(u) {
+  builderDistUnit = u;
+  document.querySelectorAll('[data-unit]').forEach(b => b.classList.toggle('active', b.dataset.unit===u));
+}
+
+document.getElementById('saveWorkoutBtn').addEventListener('click', () => {
+  const name = document.getElementById('workoutName').value.trim();
+  if (!name) { alert('Give the workout a name!'); return; }
+  let w;
+  if (builderType === 'interval') {
+    if (!builderIntervals.length) { alert('Add at least one interval!'); return; }
+    w = { type:'interval', name, intervals:builderIntervals, repeats:builderRepeats };
+  } else {
+    const dist = parseFloat(document.getElementById('targetDistVal').value);
+    if (!dist||dist<=0) { alert('Enter a valid distance!'); return; }
+    w = { type:'distance', name, targetDist:dist, distUnit:builderDistUnit };
+  }
+  if (editingWorkoutId) {
+    const idx = workouts.findIndex(x => x.id===editingWorkoutId);
+    w.id = editingWorkoutId; workouts[idx] = w;
+  } else { w.id = uid(); workouts.unshift(w); }
+  saveWorkouts(); renderHome(); showScreen('homeScreen');
+});
+
+// RUN
+function startWorkout(id) {
+  currentWorkout = workouts.find(w => w.id===id);
+  if (!currentWorkout) return;
+
+  // FIX #1: Detect display units from workout
+  displayUnits = 'metric';
+  if (currentWorkout.type === 'interval') {
+    const usesMiles = currentWorkout.intervals.some(iv => iv.mode === 'dist' && iv.distUnit === 'mi');
+    if (usesMiles) displayUnits = 'imperial';
+  } else {
+    if (currentWorkout.distUnit === 'mi') displayUnits = 'imperial';
+  }
+
+  // Reset state
+  running=false; paused=false; runStartRealTime=null; totalPausedMs=0; currentPauseStart=null;
+  currentSpeed=0; maxSpeed=0; totalDist=0; lastPos=null; speedHistory=[];
+  flatIntervals=[]; currentIntervalIdx=0; intervalStartElapsedMs=0; intervalDistStartKm=0;
+  laps=[]; lapResults=[]; warned10=false; gpsReady=false; lastMileCrossedKm=0;
+
+  document.getElementById('runWorkoutName').textContent = currentWorkout.name;
+  document.getElementById('elapsedValue').textContent='0:00';
+  document.getElementById('startStopIcon').textContent='▶';
+  document.getElementById('startStopLabel').textContent='Start';
+  document.getElementById('tapHint').style.display = 'block';
+  document.getElementById('intervalRemaining').classList.remove('warning');
+
+  // Update UI labels for units
+  document.getElementById('speedLabel').textContent = 'Pace';
+  document.getElementById('speedValue').textContent = '—:——';
+  document.getElementById('speedUnit').textContent = paceUnitLabel();
+  document.getElementById('intervalPaceValue').textContent = '—:——';
+  document.getElementById('intervalPaceLabel').textContent = 'Interval';
+  document.getElementById('distValue').textContent = '0.00';
+  document.getElementById('distLabel').textContent = distUnitLabel() + ' total';
+
+  if (currentWorkout.type === 'interval') {
+    for (let r=0; r<(currentWorkout.repeats||1); r++)
+      for (const iv of currentWorkout.intervals)
+        for (let i=0; i<(iv.reps||1); i++)
+          flatIntervals.push({...iv});
+    document.getElementById('intervalProgress').style.display='block';
+    document.getElementById('distanceProgress').style.display='none';
+    updateIntervalUI(); renderUpcoming();
+  } else {
+    document.getElementById('intervalProgress').style.display='none';
+    document.getElementById('distanceProgress').style.display='block';
+    document.getElementById('distTargetBadge').textContent=`${currentWorkout.targetDist} ${currentWorkout.distUnit}`;
+    document.getElementById('totalDistFill').style.width='0%';
+    document.getElementById('distRemaining').textContent='';
+    document.getElementById('upcomingList').innerHTML='';
+  }
+
+  document.getElementById('runGpsDot').className='gps-dot acquiring';
+  document.getElementById('runGpsText').textContent='Acquiring…';
+  showScreen('runScreen');
+  startGps();
+}
+
+function startGps() {
+  if (!navigator.geolocation) { document.getElementById('runGpsText').textContent='No GPS'; return; }
+  gpsWatchId = navigator.geolocation.watchPosition(onGpsUpdate, onGpsError, { enableHighAccuracy:true, maximumAge:1000, timeout:15000 });
+}
+function stopGps() { if (gpsWatchId!=null) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId=null; } }
+
+function onGpsUpdate(pos) {
+  const acc = pos.coords.accuracy;
+  if (acc <= GPS_ACCURACY_THRESHOLD) {
+    document.getElementById('runGpsDot').className='gps-dot locked';
+    document.getElementById('runGpsText').textContent='GPS ✓';
+    gpsReady = true;
+  } else {
+    document.getElementById('runGpsDot').className='gps-dot weak';
+    document.getElementById('runGpsText').textContent=`±${Math.round(acc)}m`;
+  }
+
+  if (!running || paused) { lastPos=pos; return; }
+
+  let speed = (pos.coords.speed!=null && pos.coords.speed>=0) ? pos.coords.speed*3.6 : null;
+
+  if (lastPos && gpsReady) {
+    const d = haversine(lastPos.coords.latitude, lastPos.coords.longitude, pos.coords.latitude, pos.coords.longitude);
+    if (d > 0.001) totalDist += d;
+    if (speed===null) {
+      const dt = (pos.timestamp - lastPos.timestamp)/1000;
+      if (dt>0 && d>0.001) speed = (d/dt)*3600;
+    }
+  }
+
+  if (speed !== null) {
+    currentSpeed = speedHistory.length ? 0.3*speed + 0.7*speedHistory[speedHistory.length-1] : speed;
+    speedHistory.push(currentSpeed);
+    if (speedHistory.length>20) speedHistory.shift();
+    if (currentSpeed > maxSpeed) maxSpeed = currentSpeed;
+  }
+
+  lastPos = pos;
+  updateRunUI();
+
+  // FIX #2: Mile markers
+  checkMileMarker();
+
+  // Distance-based interval advance
+  if (running && !paused && currentWorkout.type==='interval' && flatIntervals.length) {
+    const t = ivTarget(flatIntervals[currentIntervalIdx]);
+    if (t.mode==='dist') {
+      const covered = totalDist - intervalDistStartKm;
+      if (covered >= t.km) advanceInterval();
+    }
+  }
+}
+
+function onGpsError() {
+  document.getElementById('runGpsDot').className='gps-dot acquiring';
+  document.getElementById('runGpsText').textContent='GPS lost';
+}
+
+function haversine(lat1,lon1,lat2,lon2) {
+  const R=6371, dLat=(lat2-lat1)*Math.PI/180, dLon=(lon2-lon1)*Math.PI/180;
+  const a=Math.sin(dLat/2)**2+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+  return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+
+// FIX #2: Mile marker audio cues
+function checkMileMarker() {
+  const unitKm = displayUnits === 'imperial' ? KM_PER_MILE : 1;
+  const currentMark = Math.floor(totalDist / unitKm);
+  const lastMark = Math.floor(lastMileCrossedKm / unitKm);
+  
+  if (currentMark > lastMark && currentMark > 0) {
+    lastMileCrossedKm = currentMark * unitKm;
+    const elapsed = getElapsedMs();
+    const avgPace = elapsed > 0 ? fmtPace((totalDist / (elapsed/3600000))) : '—:——';
+    const distLabel = displayUnits === 'imperial' ? `${currentMark} miles` : `${currentMark} kilometers`;
+    speak(`${distLabel}, pace ${avgPace}`);
+    notify(`${distLabel} — ${avgPace}`);
+  }
+}
+
+function runCountdown(onDone) {
+  const overlay = document.getElementById('countdownOverlay');
+  const numEl   = document.getElementById('countdownNum');
+  const subEl   = document.getElementById('countdownSub');
+  const firstIvName = currentWorkout.type==='interval' && flatIntervals.length ? flatIntervals[0].name : '';
+  overlay.classList.add('active');
+  let count = 3;
+
+  function tick() {
+    if (count > 0) {
+      numEl.textContent = count;
+      subEl.textContent = count === 1 && firstIvName ? `${firstIvName} up next` : 'Get ready';
+      numEl.style.animation = 'none'; numEl.offsetHeight; numEl.style.animation = '';
+      speak(String(count));
+      count--;
+      setTimeout(tick, 950);
+    } else {
+      numEl.textContent = 'GO';
+      subEl.textContent = firstIvName || 'Run!';
+      numEl.style.animation = 'none'; numEl.offsetHeight; numEl.style.animation='';
+      speak('Go');
+      setTimeout(() => {
+        overlay.classList.remove('active');
+        onDone();
+      }, 900);
+    }
+  }
+  tick();
+}
+
+document.getElementById('startStopBtn').addEventListener('click', () => {
+  primeSpeech();
+  toggleStartStop();
+});
+document.getElementById('lapBtn').addEventListener('click', doLap);
+document.getElementById('finishBtn').addEventListener('click', finishRun);
+
+document.getElementById('runTapZone').addEventListener('click', () => {
+  if (!running || paused) return;
+  const zone = document.getElementById('runTapZone');
+  zone.classList.add('tapped');
+  setTimeout(() => zone.classList.remove('tapped'), 120);
+  doLap();
+});
+
+function toggleStartStop() {
+  if (!running) {
+    document.getElementById('tapHint').style.display = 'none';
+    runCountdown(() => {
+      // FIX #3: Robust timing — start real-time clock
+      running=true; paused=false;
+      runStartRealTime = Date.now();
+      totalPausedMs = 0;
+      currentPauseStart = null;
+      intervalStartElapsedMs = 0;
+      intervalDistStartKm = totalDist;
+      warned10 = false;
+
+      if (currentWorkout.type==='interval' && flatIntervals.length) {
+        laps.push({ name:flatIntervals[0].name, distStart:totalDist, timeStart:0 });
+        speak(`Starting ${flatIntervals[0].name}`);
+      } else {
+        speak('Starting workout');
+      }
+      document.getElementById('startStopIcon').textContent='⏸';
+      document.getElementById('startStopLabel').textContent='Pause';
+      requestWakeLock();
+      startElapsedTimer();
+    });
+  } else if (!paused) {
+    // Pause
+    paused=true;
+    currentPauseStart = Date.now();
+    document.getElementById('startStopIcon').textContent='▶';
+    document.getElementById('startStopLabel').textContent='Resume';
+    releaseWakeLock();
+    speak('Paused');
+  } else {
+    // Resume
+    paused=false;
+    totalPausedMs += (Date.now() - currentPauseStart);
+    currentPauseStart = null;
+    document.getElementById('startStopIcon').textContent='⏸';
+    document.getElementById('startStopLabel').textContent='Pause';
+    requestWakeLock();
+    speak('Resumed');
+  }
+}
+
+function startElapsedTimer() {
+  clearInterval(elapsedTimer);
+  elapsedTimer = setInterval(() => {
+    if (!running||paused) return;
+    const elapsed = getElapsedMs();
+    document.getElementById('elapsedValue').textContent = fmtTime(elapsed);
+
+    if (currentWorkout.type==='interval' && flatIntervals.length) {
+      const iv = flatIntervals[currentIntervalIdx];
+      const t  = ivTarget(iv);
+      const ivElapsed = elapsed - intervalStartElapsedMs;
+
+      if (t.mode==='time') {
+        const remaining = Math.max(0, t.ms - ivElapsed);
+        if (ivElapsed >= t.ms) {
+          advanceInterval();
+        } else {
+          const pct = Math.min(100, ivElapsed/t.ms*100);
+          document.getElementById('intervalProgressFill').style.width = pct+'%';
+          document.getElementById('intervalRemaining').textContent = fmtTime(remaining);
+          checkTenSecondWarning(remaining, t.ms, iv);
+        }
+      } else {
+        const covered = totalDist - intervalDistStartKm;
+        const remKm   = Math.max(0, t.km - covered);
+        const pct     = Math.min(100, covered/t.km*100);
+        document.getElementById('intervalProgressFill').style.width = pct+'%';
+        let remStr;
+        if (iv.distUnit==='m')       remStr = `${(remKm*1000).toFixed(0)} m`;
+        else if (iv.distUnit==='mi') remStr = `${(remKm/KM_PER_MILE).toFixed(2)} mi`;
+        else                         remStr = `${remKm.toFixed(2)} km`;
+        document.getElementById('intervalRemaining').textContent = remStr;
+        checkTenPctWarning(remKm / t.km, iv);
+      }
+    }
+
+    if (currentWorkout.type==='distance') updateTotalDistProgress();
+  }, 200);
+}
+
+function checkTenSecondWarning(remainingMs, totalMs, iv) {
+  const remEl = document.getElementById('intervalRemaining');
+  if (remainingMs <= 10000 && !warned10) {
+    warned10 = true;
+    remEl.classList.add('warning');
+    const nextIdx = currentIntervalIdx + 1;
+    const nextIv  = nextIdx < flatIntervals.length ? flatIntervals[nextIdx] : null;
+    const nextMsg = nextIv ? `${nextIv.name} coming up` : 'finishing up';
+    speak(`10 seconds — ${nextMsg}`);
+  } else if (remainingMs > 10000) {
+    warned10 = false;
+    remEl.classList.remove('warning');
+  }
+}
+
+function checkTenPctWarning(pctRemaining, iv) {
+  const remEl = document.getElementById('intervalRemaining');
+  if (pctRemaining <= 0.1 && !warned10) {
+    warned10 = true;
+    remEl.classList.add('warning');
+    const nextIdx = currentIntervalIdx + 1;
+    const nextIv  = nextIdx < flatIntervals.length ? flatIntervals[nextIdx] : null;
+    const nextMsg = nextIv ? `${nextIv.name} coming up` : 'finishing up';
+    speak(`Almost there — ${nextMsg}`);
+  } else if (pctRemaining > 0.1) {
+    warned10 = false;
+    remEl.classList.remove('warning');
+  }
+}
+
+function advanceInterval() {
+  const elapsed = getElapsedMs();
+  const iv = flatIntervals[currentIntervalIdx];
+  const ls = laps[laps.length-1];
+  const lapDist = totalDist-ls.distStart;
+  const lapTime = elapsed-ls.timeStart;
+  lapResults.push({ name:iv.name, dist:lapDist, time:lapTime });
+
+  // FIX #2: End-of-interval audio cue with pace
+  const intervalPace = lapTime > 0 ? fmtPace((lapDist / (lapTime/3600000))) : '—:——';
+  speak(`${iv.name} complete, pace ${intervalPace}`);
+  document.getElementById('intervalRemaining').classList.remove('warning');
+  warned10 = false;
+
+  currentIntervalIdx++;
+  intervalStartElapsedMs = elapsed;  // FIX #3: Store elapsed ms, not absolute time
+  intervalDistStartKm = totalDist;
+
+  if (currentIntervalIdx >= flatIntervals.length) {
+    speak('Workout complete. Great run!');
+    finishRun(); return;
+  }
+
+  const next = flatIntervals[currentIntervalIdx];
+  laps.push({ name:next.name, distStart:totalDist, timeStart:elapsed });
+  notify(`▶ ${next.name}`);
+  speak(`Starting ${next.name}`);  // FIX #2: Start of interval cue
+  updateIntervalUI(); renderUpcoming();
+}
+
+function doLap() {
+  if (!running||paused) return;
+  const elapsed = getElapsedMs();
+  if (currentWorkout.type==='interval') {
+    speak('Skip');
+    advanceInterval();
+  } else {
+    const lapNum = lapResults.length + 1;
+    const ls = laps.length ? laps[laps.length-1] : {distStart:0,timeStart:0};
+    lapResults.push({ name:`Lap ${lapNum}`, dist:totalDist-ls.distStart, time:elapsed-ls.timeStart });
+    laps.push({ name:`Lap ${lapNum+1}`, distStart:totalDist, timeStart:elapsed });
+    speak(`Lap ${lapNum}`);
+    notify(`Lap ${lapNum} ✓`);
+  }
+}
+
+function finishRun() {
+  running=false; paused=false;
+  clearInterval(elapsedTimer); stopGps(); releaseWakeLock();
+  if (laps.length > lapResults.length) {
+    const elapsed=getElapsedMs(), ls=laps[lapResults.length];
+    lapResults.push({ name:ls.name||'Last', dist:totalDist-ls.distStart, time:elapsed-ls.timeStart });
+  }
+  showSummary();
+}
+
+function updateRunUI() {
+  // FIX #1: Show current pace (not speed)
+  document.getElementById('speedValue').textContent = fmtPace(currentSpeed);
+  document.getElementById('distValue').textContent  = fmtDist(totalDist);
+
+  // FIX #1: Show cumulative interval pace
+  const elapsed = getElapsedMs();
+  const ivElapsed = elapsed - intervalStartElapsedMs;
+  const ivDist = totalDist - intervalDistStartKm;
+  const ivPace = ivElapsed > 0 && ivDist > 0 ? fmtPace((ivDist / (ivElapsed/3600000))) : '—:——';
+  document.getElementById('intervalPaceValue').textContent = ivPace;
+}
+
+function updateIntervalUI() {
+  if (!flatIntervals.length) return;
+  const iv = flatIntervals[currentIntervalIdx];
+  document.getElementById('currentIntervalName').textContent = iv.name;
+  document.getElementById('currentIntervalName').style.color = iv.color||'var(--text)';
+  document.getElementById('intervalCountBadge').textContent  = `${currentIntervalIdx+1} / ${flatIntervals.length}`;
+  document.getElementById('intervalProgressFill').style.background = iv.color||'var(--accent)';
+  document.getElementById('intervalProgressFill').style.width = '0%';
+  document.getElementById('intervalRemaining').textContent = ivLabel(iv);
+}
+
+function renderUpcoming() {
+  const list = document.getElementById('upcomingList');
+  list.innerHTML = '';
+  flatIntervals.slice(currentIntervalIdx+1, currentIntervalIdx+5).forEach((iv,i) => {
+    const el = document.createElement('div');
+    el.className = 'upcoming-item'+(i===0?' next-up':'');
+    el.innerHTML = `<div class="upcoming-dot" style="background:${iv.color}"></div><div class="upcoming-name">${iv.name}</div><div class="upcoming-dur">${ivLabel(iv)}</div>`;
+    list.appendChild(el);
+  });
+}
+
+function updateTotalDistProgress() {
+  let targetKm = currentWorkout.targetDist;
+  if (currentWorkout.distUnit==='mi') targetKm*=KM_PER_MILE;
+  if (currentWorkout.distUnit==='m')  targetKm/=1000;
+  const pct = Math.min(100, totalDist/targetKm*100);
+  document.getElementById('totalDistFill').style.width = pct+'%';
+  const rem = Math.max(0,targetKm-totalDist);
+  document.getElementById('distRemaining').textContent =
+    currentWorkout.distUnit==='m' ? `${(rem*1000).toFixed(0)} m remaining` : `${rem.toFixed(2)} km remaining`;
+  if (pct>=100 && running) { speak('Distance complete. Great run!'); notify('🎉 Done!',2500); finishRun(); }
+}
+
+document.getElementById('runBack').addEventListener('click', () => {
+  if (running||paused) {
+    if (!confirm('End workout and go home?')) return;
+    running=false; paused=false; clearInterval(elapsedTimer); stopGps(); releaseWakeLock();
+  }
+  showScreen('homeScreen');
+});
+
+// SUMMARY
+function showSummary() {
+  const elapsed   = getElapsedMs();
+  const avgSpeed  = elapsed>0 ? totalDist/(elapsed/3600000) : 0;
+
+  // Update labels for units
+  document.getElementById('sumPaceLabel').textContent = `Avg Pace /${displayUnits==='imperial'?'mi':'km'}`;
+  document.getElementById('sumAvgSpeedLabel').textContent = `Avg Speed ${speedUnitLabel()}`;
+  document.getElementById('sumMaxSpeedLabel').textContent = `Max Speed ${speedUnitLabel()}`;
+  document.getElementById('lapsHeaderPace').textContent = 'Pace';
+
+  document.getElementById('sumDist').textContent     = fmtDist(totalDist)+' '+distUnitLabel();
+  document.getElementById('sumTime').textContent     = fmtTime(elapsed);
+  document.getElementById('sumPace').textContent     = fmtPace(avgSpeed);
+  document.getElementById('sumAvgSpeed').textContent = fmtSpeed(avgSpeed);
+  document.getElementById('sumMaxSpeed').textContent = fmtSpeed(maxSpeed);
+
+  const tbody = document.getElementById('lapsTableBody');
+  tbody.innerHTML = '';
+  lapResults.forEach((lap,i) => {
+    const spd = lap.time>0 ? lap.dist/(lap.time/3600000) : 0;
+    const row = document.createElement('div');
+    row.className = 'lap-row';
+    row.innerHTML = `<span class="lap-row-num">${i+1}</span><span>${lap.name}</span><span class="lap-row-time">${fmtTime(lap.time)}</span><span class="lap-row-pace">${fmtPace(spd)}</span>`;
+    tbody.appendChild(row);
+  });
+  showScreen('summaryScreen');
+}
+
+document.getElementById('doneBtn').addEventListener('click', () => showScreen('homeScreen'));
+
+renderHome();
+</script>
+</body>
+</html>
